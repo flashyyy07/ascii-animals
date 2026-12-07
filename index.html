@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>ascii animals</title>
+    <title>New Tab</title>
     <script>
       // Only Chromium can run an SVG filter inside backdrop-filter; everyone else gets frosted glass.
       if (/Chrome\//.test(navigator.userAgent)) document.documentElement.classList.add("liquid");
@@ -32,7 +32,7 @@
       <!-- Dia's mark, cut out of a screenshot (a concept redesign, not affiliated with Dia). -->
       <div class="masthead">
         <div class="logo" role="img" aria-label="Dia"></div>
-        <h1 class="greeting">Hello, Stephen</h1>
+        <h1 class="greeting">Hello, Aditya</h1>
       </div>
       <form class="composer glass" autocomplete="off">
         <div class="composer-field">
@@ -42,30 +42,275 @@
           </svg>
           <textarea name="prompt" rows="1" placeholder="Ask anything..." aria-label="Ask anything"></textarea>
         </div>
-        <div class="composer-bar">
-          <button type="button" class="pill">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span>Add tabs or files</span>
-          </button>
-          <div class="tools">
-            <button type="button" class="icon-btn" aria-label="Voice input">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
-            </button>
-            <button type="submit" class="send" aria-label="Send" disabled>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 19V5M5 12l7-7 7 7" />
-              </svg>
-            </button>
-          </div>
-        </div>
       </form>
     </main>
 
     <script type="module" src="/demo.ts"></script>
-  </body>
+    
+<style>
+  .quick-links {
+    position: fixed; left: 50%; bottom: 12vh; transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
+    width: min(94vw, 1000px); z-index: 50;
+  }
+  .quick-links a {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    gap: 7px; width: 76px; padding: 12px 0 9px; border-radius: 16px;
+    background: rgba(255,255,255,.07);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.85);
+    font: 11px/1 ui-monospace, monospace; text-decoration: none; cursor: pointer;
+    transition: transform .15s, background .15s;
+  }
+  .quick-links a:hover { transform: translateY(-3px); background: rgba(255,255,255,.16); }
+  .quick-links img { width: 30px; height: 30px; border-radius: 7px; }
+  .quick-links .plus { font-size: 26px; line-height: 30px; height: 30px; }
+  .quick-links .rm {
+    position: absolute; top: 3px; right: 5px; display: none;
+    font-size: 13px; line-height: 1; opacity: .7;
+  }
+  .quick-links a:hover .rm { display: block; }
+  .quick-links .rm:hover { opacity: 1; }
+
+  #sg-box {
+    position: fixed; display: none; z-index: 100; padding: 6px;
+    border-radius: 18px; background: rgba(20,24,28,.75);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,.14);
+    font: 14px/1.3 system-ui, sans-serif; color: #fff;
+  }
+  #sg-box div { padding: 9px 12px; border-radius: 12px; cursor: pointer; }
+  #sg-box div.on, #sg-box div:hover { background: rgba(255,255,255,.14); }
+
+  #add-modal {
+    position: fixed; inset: 0; display: none; z-index: 200;
+    align-items: center; justify-content: center; background: rgba(0,0,0,.45);
+  }
+  #add-modal form {
+    width: min(90vw, 320px); padding: 20px; border-radius: 20px;
+    background: rgba(25,29,34,.85);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.15);
+    display: flex; flex-direction: column; gap: 10px;
+    font: 14px system-ui, sans-serif; color: #fff;
+  }
+  #add-modal input {
+    padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.08); color: #fff; font: inherit; outline: none;
+  }
+  #add-modal .row { display: flex; gap: 8px; justify-content: flex-end; }
+  #add-modal button {
+    padding: 8px 14px; border-radius: 12px; border: 0; cursor: pointer;
+    font: inherit; color: #fff; background: rgba(255,255,255,.14);
+  }
+  #add-modal button.go { background: #3b6ef5; }
+</style>
+
+<nav class="quick-links" id="quick-links"></nav>
+<div id="sg-box"></div>
+<div id="add-modal">
+  <form id="add-form" autocomplete="off">
+    <strong>Add a site</strong>
+    <input id="add-url" placeholder="Address (e.g. example.com)" required>
+    <input id="add-name" placeholder="Name (optional)">
+    <div class="row">
+      <button type="button" id="add-cancel">Cancel</button>
+      <button type="submit" class="go">Add</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  // ---------- Fav sites (edit this list to add/remove/reorder) ----------
+  const SITES = [
+    { name: "YouTube",       url: "https://www.youtube.com",   icon: "youtube.com" },
+    { name: "Gmail",         url: "https://mail.google.com",   icon: "mail.google.com" },
+    { name: "FMHY",          url: "https://fmhy.net",          icon: "fmhy.net" },
+    { name: "Instagram",     url: "https://www.instagram.com", icon: "instagram.com" },
+    { name: "Claude",        url: "https://claude.ai",         icon: "claude.ai" },
+    { name: "Reddit",        url: "https://www.reddit.com",    icon: "reddit.com" },
+    { name: "Pinterest",     url: "https://www.pinterest.com", icon: "pinterest.com" },
+    { name: "Drive",         url: "https://drive.google.com",  icon: "drive.google.com" },
+    { name: "Amazon",        url: "https://www.amazon.in",     icon: "amazon.in" },
+    { name: "Pirate Island", url: "https://fitgirl-repacks.site/", icon: "fitgirl-repacks.site" },
+  ];
+
+  const nav = document.getElementById("quick-links");
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem("extra-sites") || "[]"); } catch (e) {}
+  const persist = () => { try { localStorage.setItem("extra-sites", JSON.stringify(saved)); } catch (e) {} };
+
+  function render() {
+    nav.innerHTML = "";
+    SITES.forEach((s) => nav.appendChild(tile(s, -1)));
+    saved.forEach((s, i) => nav.appendChild(tile(s, i)));
+    const add = document.createElement("a");
+    add.innerHTML = '<span class="plus">+</span>Add site';
+    add.onclick = openModal;
+    nav.appendChild(add);
+  }
+
+  function tile(s, savedIndex) {
+    const a = document.createElement("a");
+    a.href = s.url; a.target = "_blank"; a.rel = "noopener";
+    const img = document.createElement("img");
+    img.src = "https://www.google.com/s2/favicons?domain=" + s.icon + "&sz=64";
+    img.alt = "";
+    a.appendChild(img);
+    a.appendChild(document.createTextNode(s.name));
+    if (savedIndex >= 0) {
+      const x = document.createElement("span");
+      x.className = "rm"; x.textContent = "×"; x.title = "Remove";
+      x.onclick = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        saved.splice(savedIndex, 1); persist(); render();
+      };
+      a.appendChild(x);
+    }
+    return a;
+  }
+
+  // ---------- Add-site form ----------
+  const modal = document.getElementById("add-modal");
+  const urlIn = document.getElementById("add-url");
+  const nameIn = document.getElementById("add-name");
+  function openModal() { modal.style.display = "flex"; urlIn.value = ""; nameIn.value = ""; urlIn.focus(); }
+  function closeModal() { modal.style.display = "none"; }
+  document.getElementById("add-cancel").onclick = closeModal;
+  modal.addEventListener("mousedown", (e) => { if (e.target === modal) closeModal(); });
+  document.getElementById("add-form").onsubmit = (e) => {
+    e.preventDefault();
+    let url = urlIn.value.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    let host;
+    try { host = new URL(url).hostname; } catch (err) { return; }
+    const name = nameIn.value.trim() || host.replace(/^www\./, "");
+    saved.push({ name, url, icon: host });
+    persist(); render(); closeModal();
+  };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  render();
+
+  // ---------- Search: suggestions + open in new tab ----------
+  const box = document.getElementById("sg-box");
+  let items = [], active = -1, input = null, seq = 0, timer = null;
+
+  function go(text) {
+    text = text.trim();
+    if (!text) return;
+    const looksLikeUrl =
+      /^https?:\/\/\S+$/i.test(text) ||
+      /^(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(text);
+    const target = looksLikeUrl
+      ? (/^https?:\/\//i.test(text) ? text : "https://" + text)
+      : "https://www.google.com/search?q=" + encodeURIComponent(text);
+    window.open(target, "_blank", "noopener");
+  }
+
+  const SUGGEST_URLS = [
+    (q) => "https://suggestqueries.google.com/complete/search?client=firefox&q=" + encodeURIComponent(q),
+    (q) => "https://duckduckgo.com/ac/?type=list&q=" + encodeURIComponent(q),
+  ];
+
+  async function getSuggestions(q) {
+    for (const make of SUGGEST_URLS) {
+      try {
+        const r = await fetch(make(q));
+        const data = await r.json();
+        const list = (data && data[1]) || [];
+        if (list.length) return list.slice(0, 6).map((x) => (Array.isArray(x) ? x[0] : x));
+      } catch (e) { /* try next source */ }
+    }
+    return [];
+  }
+
+  function hideBox() { box.style.display = "none"; items = []; active = -1; }
+
+  function showBox() {
+    if (!items.length || !input) return hideBox();
+    const r = input.getBoundingClientRect();
+    box.style.left = r.left + "px";
+    box.style.top = r.bottom + 8 + "px";
+    box.style.width = r.width + "px";
+    box.innerHTML = "";
+    items.forEach((t, i) => {
+      const d = document.createElement("div");
+      d.textContent = t;
+      if (i === active) d.className = "on";
+      d.onmousedown = (e) => { e.preventDefault(); go(t); clearInput(); hideBox(); };
+      box.appendChild(d);
+    });
+    box.style.display = "block";
+  }
+
+  function clearInput() {
+    if (!input) return;
+    if ("value" in input) input.value = ""; else input.textContent = "";
+  }
+
+  function isSearchInput(el) {
+    return el && !el.closest("#add-modal") &&
+      (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+  }
+
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!isSearchInput(el)) return;
+    input = el;
+    const q = ((el.value ?? el.textContent) || "").trim();
+    clearTimeout(timer);
+    if (!q) return hideBox();
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      const list = await getSuggestions(q);
+      if (mine !== seq) return;
+      items = list; active = -1; showBox();
+    }, 150);
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    const el = e.target;
+    if (!isSearchInput(el)) return;
+    input = el;
+
+    if (box.style.display === "block" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const n = items.length;
+      active = e.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n;
+      showBox();
+      return;
+    }
+    if (e.key === "Escape") { hideBox(); return; }
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+
+    const typed = ((el.value ?? el.textContent) || "").trim();
+    const text = active >= 0 ? items[active] : typed;
+    if (!text) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    go(text);
+    clearInput();
+    hideBox();
+  }, true);
+
+  document.addEventListener("mousedown", (e) => {
+    if (!box.contains(e.target) && e.target !== input) hideBox();
+  });
+</script>
+<script>
+  function hideButtons() {
+    document.querySelectorAll("button, [role=button], a").forEach((b) => {
+      if (b.closest("#quick-links") || b.closest("#add-modal")) return;
+      const t = (b.getAttribute("aria-label") || "") + " " + (b.title || "") + " " +
+                (b.textContent || "") + " " + b.className + " " + b.id;
+      if (/add tabs or files|voice|\bmic\b|microphone|speech/i.test(t) && (b.textContent || "").length < 40) {
+        b.style.display = "none";
+      }
+    });
+  }
+  hideButtons();
+  new MutationObserver(hideButtons).observe(document.body, { childList: true, subtree: true });
+</script>
+</body>
 </html>
