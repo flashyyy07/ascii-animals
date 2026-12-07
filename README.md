@@ -2,8 +2,6 @@
 
 An animated ASCII hometab: ASCII animals drift across your screen behind a glass search box with Google suggestions, and a row of quick links to your favourite sites.
 
-**Live:** https://yourname.netlify.app
-
 ## Animals
 
 Butterfly, koi, jellyfish, dragonfly, frog, crane and crab, each with its own movement and colour. Pick one from the row at the top, click to startle them, and use the **Tweaks** panel (top right) to adjust movement and look. Your last pick is remembered.
